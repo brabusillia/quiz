@@ -1,0 +1,834 @@
+<!doctype html>
+<html lang="uk">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Біологічна Вікторина</title>
+  <script src="/_sdk/data_sdk.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #4CAF50, #81C784, #A5D6A7);
+            min-height: 100%;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        .floating-cells {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .cell {
+            position: absolute;
+            font-size: 2rem;
+            animation: float 8s infinite linear;
+            opacity: 0.3;
+        }
+
+        @keyframes float {
+            0% {
+                transform: translateY(100%) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.3;
+            }
+            90% {
+                opacity: 0.3;
+            }
+            100% {
+                transform: translateY(-100%) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            padding: 20px;
+            position: relative;
+            z-index: 2;
+        }
+
+        .quiz-header {
+            text-align: center;
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            margin-bottom: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+        }
+
+        .quiz-title {
+            font-size: 2.5rem;
+            color: #2E7D32;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .welcome-text {
+            font-size: 1.2rem;
+            color: #388E3C;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-selector {
+            display: flex;
+            gap: 15px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+        }
+
+        .difficulty-btn {
+            padding: 15px 25px;
+            border: none;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .difficulty-btn.easy {
+            background: linear-gradient(45deg, #81C784, #A5D6A7);
+            color: #1B5E20;
+        }
+
+        .difficulty-btn.medium {
+            background: linear-gradient(45deg, #FFB74D, #FFCC02);
+            color: #E65100;
+        }
+
+        .difficulty-btn.hard {
+            background: linear-gradient(45deg, #F06292, #EC407A);
+            color: #880E4F;
+        }
+
+        .difficulty-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .name-input {
+            width: 100%;
+            max-width: 300px;
+            padding: 15px;
+            border: 2px solid #4CAF50;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .start-btn {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .start-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .quiz-content {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+            backdrop-filter: blur(10px);
+            display: none;
+        }
+
+        .progress-container {
+            margin-bottom: 30px;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 20px;
+            background: #E8F5E8;
+            border-radius: 10px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #66BB6A);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 10px;
+        }
+
+        .progress-plants {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 1.5rem;
+        }
+
+        .plant {
+            transition: all 0.3s ease;
+            filter: grayscale(100%);
+        }
+
+        .plant.active {
+            filter: grayscale(0%);
+            transform: scale(1.2);
+        }
+
+        .question-container {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .question-number {
+            font-size: 1.2rem;
+            color: #2E7D32;
+            margin-bottom: 15px;
+        }
+
+        .question-text {
+            font-size: 1.4rem;
+            color: #1B5E20;
+            margin-bottom: 25px;
+            line-height: 1.6;
+        }
+
+        .answers-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 30px;
+        }
+
+        .answer-btn {
+            padding: 20px;
+            border: 2px solid #4CAF50;
+            border-radius: 15px;
+            background: white;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: left;
+        }
+
+        .answer-btn:hover {
+            background: #E8F5E8;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .answer-btn.correct {
+            background: #C8E6C9;
+            border-color: #4CAF50;
+            animation: correctPulse 0.6s ease;
+        }
+
+        .answer-btn.incorrect {
+            background: #FFCDD2;
+            border-color: #F44336;
+            animation: incorrectShake 0.6s ease;
+        }
+
+        @keyframes correctPulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+
+        @keyframes incorrectShake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-5px); }
+            75% { transform: translateX(5px); }
+        }
+
+        .next-btn {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: none;
+        }
+
+        .next-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .results-container {
+            text-align: center;
+            display: none;
+        }
+
+        .badge {
+            width: 150px;
+            height: 150px;
+            margin: 0 auto 30px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .badge.excellent {
+            background: linear-gradient(45deg, #FFD700, #FFA000);
+            box-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+        }
+
+        .badge.good {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            box-shadow: 0 0 30px rgba(76, 175, 80, 0.5);
+        }
+
+        .badge.needs-improvement {
+            background: linear-gradient(45deg, #FF9800, #FFB74D);
+            box-shadow: 0 0 30px rgba(255, 152, 0, 0.5);
+        }
+
+        .floating-leaves {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+        }
+
+        .leaf {
+            position: absolute;
+            font-size: 1.5rem;
+            animation: leafFloat 3s infinite ease-in-out;
+        }
+
+        @keyframes leafFloat {
+            0%, 100% { transform: translateY(0) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(180deg); }
+        }
+
+        .score-text {
+            font-size: 2rem;
+            color: #2E7D32;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .completion-message {
+            font-size: 1.3rem;
+            color: #388E3C;
+            margin-bottom: 30px;
+            line-height: 1.6;
+        }
+
+        .restart-btn {
+            background: linear-gradient(45deg, #4CAF50, #66BB6A);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 15px;
+            font-size: 1.2rem;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .restart-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.2);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 20px;
+            font-size: 1.2rem;
+            color: #2E7D32;
+        }
+
+        @media (max-width: 600px) {
+            .container {
+                padding: 10px;
+            }
+            
+            .quiz-title {
+                font-size: 2rem;
+            }
+            
+            .answers-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .difficulty-selector {
+                flex-direction: column;
+                align-items: center;
+            }
+        }
+    </style>
+  <style>@view-transition { navigation: auto; }</style>
+  <script src="https://cdn.tailwindcss.com" type="text/javascript"></script>
+ </head>
+ <body>
+  <div class="floating-cells" id="floatingCells"></div>
+  <div class="container">
+   <div class="quiz-header" id="quizHeader">
+    <h1 class="quiz-title" id="quizTitle">🧬 Біологічна Вікторина 🌱</h1>
+    <p class="welcome-text" id="welcomeMessage">Ласкаво просимо до інтерактивної біологічної вікторини! Оберіть рівень складності та перевірте свої знання з біології.</p>
+    <div class="difficulty-selector"><button class="difficulty-btn easy" onclick="selectDifficulty('easy')"> 🌱 Початковий<br><small>(5-6 клас)</small> </button> <button class="difficulty-btn medium" onclick="selectDifficulty('medium')"> 🌿 Середній<br><small>(7-8 клас)</small> </button> <button class="difficulty-btn hard" onclick="selectDifficulty('hard')"> 🌳 Складний<br><small>(9-10 клас)</small> </button>
+    </div><input type="text" class="name-input" id="studentName" placeholder="Введіть ваше ім'я" maxlength="50"> <br><button class="start-btn" id="startBtn" onclick="startQuiz()" disabled> 🚀 Почати вікторину </button>
+   </div>
+   <div class="quiz-content" id="quizContent">
+    <div class="progress-container">
+     <div class="progress-bar">
+      <div class="progress-fill" id="progressFill"></div>
+     </div>
+     <div class="progress-plants" id="progressPlants"></div>
+    </div>
+    <div class="question-container">
+     <div class="question-number" id="questionNumber"></div>
+     <div class="question-text" id="questionText"></div>
+    </div>
+    <div class="answers-grid" id="answersGrid"></div><button class="next-btn" id="nextBtn" onclick="nextQuestion()"> Наступне питання ➡️ </button>
+   </div>
+   <div class="results-container" id="resultsContainer">
+    <div class="badge" id="badge">
+     <div class="floating-leaves" id="floatingLeaves"></div><span id="badgeEmoji">🏆</span>
+    </div>
+    <div class="score-text" id="scoreText"></div>
+    <div class="completion-message" id="completionMessage">
+     Вітаємо! Ви завершили біологічну вікторину! Ваші результати збережено.
+    </div><button class="restart-btn" onclick="restartQuiz()"> 🔄 Пройти знову </button>
+   </div>
+   <div class="loading" id="loading" style="display: none;">
+    🔄 Збереження результатів...
+   </div>
+  </div>
+  <script>
+        // Configuration
+        const defaultConfig = {
+            quiz_title: "🧬 Біологічна Вікторина 🌱",
+            welcome_message: "Ласкаво просимо до інтерактивної біологічної вікторини! Оберіть рівень складності та перевірте свої знання з біології.",
+            completion_message: "Вітаємо! Ви завершили біологічну вікторину! Ваші результати збережено."
+        };
+
+        // Quiz questions by difficulty
+        const questions = {
+            easy: [
+                {
+                    question: "🌱 Який орган рослини поглинає воду з ґрунту?",
+                    answers: ["Листя", "Корінь", "Стебло", "Квітка"],
+                    correct: 1
+                },
+                {
+                    question: "🐸 До якого класу тварин належить жаба?",
+                    answers: ["Риби", "Земноводні", "Плазуни", "Птахи"],
+                    correct: 1
+                },
+                {
+                    question: "🌞 Як називається процес, коли рослини виробляють їжу за допомогою сонячного світла?",
+                    answers: ["Дихання", "Фотосинтез", "Травлення", "Розмноження"],
+                    correct: 1
+                },
+                {
+                    question: "🦴 Скільки кісток у дорослої людини?",
+                    answers: ["150", "206", "300", "400"],
+                    correct: 1
+                },
+                {
+                    question: "🌺 Яка частина квітки приваблює комах?",
+                    answers: ["Корінь", "Стебло", "Пелюстки", "Листя"],
+                    correct: 2
+                }
+            ],
+            medium: [
+                {
+                    question: "🔬 Як називається найменша одиниця життя?",
+                    answers: ["Атом", "Молекула", "Клітина", "Тканина"],
+                    correct: 2
+                },
+                {
+                    question: "🧬 Де зберігається генетична інформація в клітині?",
+                    answers: ["Цитоплазмі", "Ядрі", "Мітохондріях", "Рибосомах"],
+                    correct: 1
+                },
+                {
+                    question: "🫀 Скільки камер має серце людини?",
+                    answers: ["2", "3", "4", "5"],
+                    correct: 2
+                },
+                {
+                    question: "🌿 Який газ виділяють рослини під час фотосинтезу?",
+                    answers: ["Вуглекислий газ", "Кисень", "Азот", "Водень"],
+                    correct: 1
+                },
+                {
+                    question: "🦋 Як називається процес перетворення гусениці на метелика?",
+                    answers: ["Еволюція", "Метаморфоз", "Мутація", "Адаптація"],
+                    correct: 1
+                }
+            ],
+            hard: [
+                {
+                    question: "🧬 Скільки хромосом у нормальній клітині людини?",
+                    answers: ["23", "44", "46", "48"],
+                    correct: 2
+                },
+                {
+                    question: "⚡ Як називається процес передачі нервового імпульсу через синапс?",
+                    answers: ["Дифузія", "Осмос", "Синаптична передача", "Активний транспорт"],
+                    correct: 2
+                },
+                {
+                    question: "🌡️ Який фермент розщеплює крохмаль у ротовій порожнині?",
+                    answers: ["Пепсин", "Амілаза", "Ліпаза", "Трипсин"],
+                    correct: 1
+                },
+                {
+                    question: "🔬 Де відбувається синтез білків у клітині?",
+                    answers: ["Ядрі", "Мітохондріях", "Рибосомах", "Лізосомах"],
+                    correct: 2
+                },
+                {
+                    question: "🧪 Який тип зв'язку утворюється між амінокислотами в білках?",
+                    answers: ["Іонний", "Ковалентний", "Пептидний", "Водневий"],
+                    correct: 2
+                }
+            ]
+        };
+
+        // Game state
+        let currentDifficulty = '';
+        let currentQuestions = [];
+        let currentQuestionIndex = 0;
+        let score = 0;
+        let studentName = '';
+        let isAnswered = false;
+        let quizResults = [];
+
+        // Data SDK setup
+        const dataHandler = {
+            onDataChanged(data) {
+                quizResults = data;
+            }
+        };
+
+        // Initialize floating cells animation
+        function createFloatingCells() {
+            const container = document.getElementById('floatingCells');
+            const cells = ['🦠', '🧬', '🔬', '🌿', '🌱', '🍃'];
+            
+            setInterval(() => {
+                const cell = document.createElement('div');
+                cell.className = 'cell';
+                cell.textContent = cells[Math.floor(Math.random() * cells.length)];
+                cell.style.left = Math.random() * 100 + '%';
+                cell.style.animationDuration = (Math.random() * 4 + 6) + 's';
+                container.appendChild(cell);
+                
+                setTimeout(() => {
+                    if (cell.parentNode) {
+                        cell.parentNode.removeChild(cell);
+                    }
+                }, 10000);
+            }, 2000);
+        }
+
+        // Difficulty selection
+        function selectDifficulty(difficulty) {
+            currentDifficulty = difficulty;
+            
+            // Update button styles
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.style.transform = 'scale(1)';
+                btn.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.2)';
+            });
+            
+            const selectedBtn = document.querySelector(`.difficulty-btn.${difficulty}`);
+            selectedBtn.style.transform = 'scale(1.1)';
+            selectedBtn.style.boxShadow = '0 8px 25px rgba(0, 0, 0, 0.3)';
+            
+            checkStartButton();
+        }
+
+        // Check if start button should be enabled
+        function checkStartButton() {
+            const nameInput = document.getElementById('studentName');
+            const startBtn = document.getElementById('startBtn');
+            
+            if (currentDifficulty && nameInput.value.trim()) {
+                startBtn.disabled = false;
+                startBtn.style.opacity = '1';
+            } else {
+                startBtn.disabled = true;
+                startBtn.style.opacity = '0.6';
+            }
+        }
+
+        // Start quiz
+        function startQuiz() {
+            studentName = document.getElementById('studentName').value.trim();
+            if (!studentName || !currentDifficulty) return;
+            
+            currentQuestions = [...questions[currentDifficulty]];
+            currentQuestionIndex = 0;
+            score = 0;
+            
+            document.getElementById('quizHeader').style.display = 'none';
+            document.getElementById('quizContent').style.display = 'block';
+            
+            setupProgressBar();
+            showQuestion();
+        }
+
+        // Setup progress bar with plants
+        function setupProgressBar() {
+            const plantsContainer = document.getElementById('progressPlants');
+            const plants = ['🌱', '🌿', '🍀', '🌳', '🌺'];
+            
+            plantsContainer.innerHTML = '';
+            for (let i = 0; i < currentQuestions.length; i++) {
+                const plant = document.createElement('span');
+                plant.className = 'plant';
+                plant.textContent = plants[i % plants.length];
+                plantsContainer.appendChild(plant);
+            }
+        }
+
+        // Show current question
+        function showQuestion() {
+            if (currentQuestionIndex >= currentQuestions.length) {
+                showResults();
+                return;
+            }
+            
+            const question = currentQuestions[currentQuestionIndex];
+            isAnswered = false;
+            
+            document.getElementById('questionNumber').textContent = 
+                `Питання ${currentQuestionIndex + 1} з ${currentQuestions.length}`;
+            document.getElementById('questionText').textContent = question.question;
+            
+            const answersGrid = document.getElementById('answersGrid');
+            answersGrid.innerHTML = '';
+            
+            question.answers.forEach((answer, index) => {
+                const button = document.createElement('button');
+                button.className = 'answer-btn';
+                button.textContent = answer;
+                button.onclick = () => selectAnswer(index);
+                answersGrid.appendChild(button);
+            });
+            
+            document.getElementById('nextBtn').style.display = 'none';
+            updateProgress();
+        }
+
+        // Select answer
+        function selectAnswer(selectedIndex) {
+            if (isAnswered) return;
+            
+            isAnswered = true;
+            const question = currentQuestions[currentQuestionIndex];
+            const buttons = document.querySelectorAll('.answer-btn');
+            
+            buttons.forEach((button, index) => {
+                if (index === question.correct) {
+                    button.classList.add('correct');
+                } else if (index === selectedIndex && index !== question.correct) {
+                    button.classList.add('incorrect');
+                }
+                button.style.pointerEvents = 'none';
+            });
+            
+            if (selectedIndex === question.correct) {
+                score++;
+            }
+            
+            setTimeout(() => {
+                document.getElementById('nextBtn').style.display = 'block';
+            }, 1000);
+        }
+
+        // Next question
+        function nextQuestion() {
+            currentQuestionIndex++;
+            showQuestion();
+        }
+
+        // Update progress
+        function updateProgress() {
+            const progress = (currentQuestionIndex / currentQuestions.length) * 100;
+            document.getElementById('progressFill').style.width = progress + '%';
+            
+            const plants = document.querySelectorAll('.plant');
+            plants.forEach((plant, index) => {
+                if (index < currentQuestionIndex) {
+                    plant.classList.add('active');
+                }
+            });
+        }
+
+        // Show results
+        async function showResults() {
+            document.getElementById('quizContent').style.display = 'none';
+            document.getElementById('resultsContainer').style.display = 'block';
+            
+            const percentage = Math.round((score / currentQuestions.length) * 100);
+            const badge = document.getElementById('badge');
+            const badgeEmoji = document.getElementById('badgeEmoji');
+            
+            // Determine badge type
+            if (percentage >= 80) {
+                badge.className = 'badge excellent';
+                badgeEmoji.textContent = '🏆';
+                createFloatingLeaves();
+            } else if (percentage >= 60) {
+                badge.className = 'badge good';
+                badgeEmoji.textContent = '🌟';
+            } else {
+                badge.className = 'badge needs-improvement';
+                badgeEmoji.textContent = '📚';
+            }
+            
+            document.getElementById('scoreText').textContent = 
+                `${score} з ${currentQuestions.length} (${percentage}%)`;
+            
+            // Save results
+            await saveResults(percentage);
+        }
+
+        // Create floating leaves animation
+        function createFloatingLeaves() {
+            const container = document.getElementById('floatingLeaves');
+            const leaves = ['🍃', '🌿', '🍀'];
+            
+            for (let i = 0; i < 6; i++) {
+                setTimeout(() => {
+                    const leaf = document.createElement('div');
+                    leaf.className = 'leaf';
+                    leaf.textContent = leaves[Math.floor(Math.random() * leaves.length)];
+                    leaf.style.left = Math.random() * 80 + 10 + '%';
+                    leaf.style.top = Math.random() * 80 + 10 + '%';
+                    leaf.style.animationDelay = Math.random() * 2 + 's';
+                    container.appendChild(leaf);
+                }, i * 200);
+            }
+        }
+
+        // Save results to Data SDK
+        async function saveResults(percentage) {
+            if (!window.dataSdk) return;
+            
+            document.getElementById('loading').style.display = 'block';
+            
+            const result = await window.dataSdk.create({
+                student_name: studentName,
+                difficulty: currentDifficulty,
+                score: score,
+                total_questions: currentQuestions.length,
+                percentage: percentage,
+                completed_at: new Date().toISOString()
+            });
+            
+            document.getElementById('loading').style.display = 'none';
+            
+            if (!result.isOk) {
+                console.error('Failed to save results');
+            }
+        }
+
+        // Restart quiz
+        function restartQuiz() {
+            currentDifficulty = '';
+            currentQuestions = [];
+            currentQuestionIndex = 0;
+            score = 0;
+            studentName = '';
+            isAnswered = false;
+            
+            document.getElementById('resultsContainer').style.display = 'none';
+            document.getElementById('quizHeader').style.display = 'block';
+            document.getElementById('studentName').value = '';
+            
+            // Reset difficulty buttons
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.style.transform = 'scale(1)';
+                btn.style.boxShadow = '0 4px 15px rgba(0, 0, 0, 0.2)';
+            });
+            
+            checkStartButton();
+        }
+
+        // Element SDK setup
+        async function onConfigChange(config) {
+            const quizTitle = config.quiz_title || defaultConfig.quiz_title;
+            const welcomeMessage = config.welcome_message || defaultConfig.welcome_message;
+            const completionMessage = config.completion_message || defaultConfig.completion_message;
+            
+            document.getElementById('quizTitle').textContent = quizTitle;
+            document.getElementById('welcomeMessage').textContent = welcomeMessage;
+            document.getElementById('completionMessage').textContent = completionMessage;
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Initialize Data SDK
+            if (window.dataSdk) {
+                const initResult = await window.dataSdk.init(dataHandler);
+                if (!initResult.isOk) {
+                    console.error('Failed to initialize data SDK');
+                }
+            }
+            
+            // Initialize Element SDK
+            if (window.elementSdk) {
+                await window.elementSdk.init({
+                    defaultConfig: defaultConfig,
+                    onConfigChange: onConfigChange,
+                    mapToCapabilities: (config) => ({
+                        recolorables: [],
+                        borderables: [],
+                        fontEditable: undefined,
+                        fontSizeable: undefined
+                    }),
+                    mapToEditPanelValues: (config) => new Map([
+                        ["quiz_title", config.quiz_title || defaultConfig.quiz_title],
+                        ["welcome_message", config.welcome_message || defaultConfig.welcome_message],
+                        ["completion_message", config.completion_message || defaultConfig.completion_message]
+                    ])
+                });
+            }
+            
+            // Setup event listeners
+            document.getElementById('studentName').addEventListener('input', checkStartButton);
+            
+            // Start animations
+            createFloatingCells();
+        });
+    </script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'99ed547742d83d5f',t:'MTc2MzE5NDgzMi4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
